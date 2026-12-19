@@ -47,13 +47,17 @@ export async function GET(request: Request) {
   let sentCount = 0;
   let skippedCount = 0;
 
+  const enforceSendHour = process.env.CRON_ENFORCE_SEND_HOUR === "1";
+
   for (const org of orgs ?? []) {
     const { hour, isWeekend } = getLocalHourAndWeekday(
       org.reminder_timezone || "Europe/Paris",
       now
     );
 
-    if (hour !== org.reminder_send_hour) continue;
+    // On Vercel Hobby, crons run once daily (0 8 * * *); only filter by local hour
+    // when running an hourly schedule (Vercel Pro or external scheduler with CRON_ENFORCE_SEND_HOUR=1).
+    if (enforceSendHour && hour !== org.reminder_send_hour) continue;
     if (org.reminder_weekdays_only && isWeekend) continue;
 
     const todayIso = getTodayInTimeZone(
