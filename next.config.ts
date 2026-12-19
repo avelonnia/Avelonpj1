@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
+    const allowedOrigin =
+      process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+
     return [
       {
         source: "/(.*)",
@@ -22,6 +25,18 @@ const nextConfig: NextConfig = {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=()",
           },
+        ],
+      },
+      {
+        source: "/api/(.*)",
+        headers: [
+          { key: "Access-Control-Allow-Origin", value: allowedOrigin },
+          { key: "Access-Control-Allow-Methods", value: "GET, POST, OPTIONS" },
+          {
+            key: "Access-Control-Allow-Headers",
+            value: "Content-Type, Authorization",
+          },
+          { key: "Vary", value: "Origin" },
         ],
       },
     ];

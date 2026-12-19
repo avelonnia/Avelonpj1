@@ -425,7 +425,7 @@ export function SplitDocumentEditor({
   const handleFinalizeAndIssue = () => {
     const saved = persistDraft();
     if (!saved) return;
-    const issued = issueDocument(saved.id);
+    const issued = issueDocument(saved.id, saved);
     setConfirmIssueOpen(false);
     if (issued) {
       toast.success(

@@ -91,7 +91,7 @@ interface DemoStoreContextValue {
   ) => void;
 
   saveDraftDocument: (input: SaveDocumentInput) => DemoDocument;
-  issueDocument: (id: string) => DemoDocument | null;
+  issueDocument: (id: string, docOverride?: DemoDocument) => DemoDocument | null;
   recordPayment: (
     documentId: string,
     input: Omit<
@@ -297,13 +297,19 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
     return nextDoc;
   };
 
-  const issueDocument: DemoStoreContextValue["issueDocument"] = (id) => {
-    const target = documents.find((d) => d.id === id);
+  const issueDocument: DemoStoreContextValue["issueDocument"] = (
+    id,
+    docOverride
+  ) => {
+    const target = docOverride ?? documents.find((d) => d.id === id);
     if (!target || target.lockedAt) return target ?? null;
 
     const seqNum = sequences[target.docType];
     const docNumber = `${DOC_PREFIX[target.docType]}-2026-${String(seqNum).padStart(4, "0")}`;
-    setSequences((prev) => ({ ...prev, [target.docType]: prev[target.docType] + 1 }));
+    setSequences((prev) => ({
+      ...prev,
+      [target.docType]: prev[target.docType] + 1,
+    }));
 
     const issued: DemoDocument = {
       ...target,
@@ -312,7 +318,11 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       lockedAt: new Date().toISOString(),
     };
 
-    setDocuments((prev) => prev.map((d) => (d.id === id ? issued : d)));
+    setDocuments((prev) =>
+      prev.some((d) => d.id === id)
+        ? prev.map((d) => (d.id === id ? issued : d))
+        : [issued, ...prev]
+    );
     setOpportunities((prev) =>
       prev.map((o) =>
         o.documentId === id &&
