@@ -33,12 +33,8 @@ export async function loadPortalDocument(
     return { status: "NOT_FOUND" };
   }
 
-  // Non-production local demo tokens for E2E verification without live Supabase
-  if (
-    !isSupabaseConfigured() &&
-    process.env.NODE_ENV !== "production" &&
-    process.env.AVELONN_LOCAL_DEMO === "1"
-  ) {
+  // Demo tokens when Supabase is unconfigured and AVELONN_LOCAL_DEMO=1 is explicitly enabled
+  if (!isSupabaseConfigured() && process.env.AVELONN_LOCAL_DEMO === "1") {
     if (rawToken === "demo-expired-token-avelonn") {
       return { status: "EXPIRED" };
     }

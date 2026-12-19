@@ -26,13 +26,17 @@ function isPublicRoute(pathname: string): boolean {
   return PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
+function normalizeEnv(value: string | undefined): string {
+  return (value ?? "").trim().replace(/^["']|["']$/g, "");
+}
+
 function isSupabaseEnvReady(): boolean {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = normalizeEnv(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const key = normalizeEnv(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
   return Boolean(
     url &&
       key &&
-      url.startsWith("https://") &&
+      (url.startsWith("https://") || url.startsWith("http://")) &&
       !url.includes("xxxx.supabase.co")
   );
 }
@@ -60,10 +64,9 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!isSupabaseEnvReady()) {
-    // Non-production local demo preview requires explicit signed-in demo cookie;
-    // production without Supabase env vars fails closed.
+    // Demo preview requires explicit AVELONN_LOCAL_DEMO=1 opt-in (when Supabase is unconfigured)
+    // plus an explicit signed-in demo cookie; otherwise fail closed.
     const allowLocalDemo =
-      process.env.NODE_ENV !== "production" &&
       process.env.AVELONN_LOCAL_DEMO === "1" &&
       request.cookies.get("avelonn_demo_session")?.value === "1";
 

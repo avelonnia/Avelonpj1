@@ -2,11 +2,7 @@ import { NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 
 export async function POST() {
-  if (
-    process.env.NODE_ENV === "production" ||
-    process.env.AVELONN_LOCAL_DEMO !== "1" ||
-    isSupabaseConfigured()
-  ) {
+  if (process.env.AVELONN_LOCAL_DEMO !== "1" || isSupabaseConfigured()) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -14,6 +10,7 @@ export async function POST() {
   response.cookies.set("avelonn_demo_session", "1", {
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 60 * 60 * 8,
   });

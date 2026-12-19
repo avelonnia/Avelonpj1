@@ -54,11 +54,7 @@ export async function POST(
     );
   }
 
-  if (
-    !isSupabaseConfigured() &&
-    process.env.NODE_ENV !== "production" &&
-    process.env.AVELONN_LOCAL_DEMO === "1"
-  ) {
+  if (!isSupabaseConfigured() && process.env.AVELONN_LOCAL_DEMO === "1") {
     return NextResponse.json({
       ok: true,
       status: parsed.data.decision,
