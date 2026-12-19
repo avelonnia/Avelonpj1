@@ -18,9 +18,13 @@ import {
   Workflow,
   X,
 } from "lucide-react";
-import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 import { useApp } from "@/components/providers/AppProvider";
 import { useDemoStore } from "@/components/providers/DemoStoreProvider";
+import {
+  createSupabaseBrowserClient,
+  isSupabaseClientConfigured,
+} from "@/lib/supabase/client";
 
 interface NavItem {
   href: string;
@@ -41,6 +45,7 @@ interface NavItem {
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { dict, market } = useApp();
   const { opportunities } = useDemoStore();
 
@@ -231,11 +236,16 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </div>
           <button
             type="button"
-            onClick={() =>
-              toast.info(
-                dict.toasts.navigationPreview.replace("{section}", dict.nav.logout)
-              )
-            }
+            onClick={async () => {
+              if (isSupabaseClientConfigured()) {
+                const supabase = createSupabaseBrowserClient();
+                await supabase.auth.signOut();
+              } else {
+                await fetch("/api/auth/demo-session", { method: "DELETE" });
+              }
+              router.push("/login");
+              router.refresh();
+            }}
             className="rounded-lg p-1.5 text-text-secondary transition hover:bg-surface-hover hover:text-text-primary"
             title={dict.nav.logout}
             aria-label={dict.nav.logout}
