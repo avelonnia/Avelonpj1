@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   ChevronDown,
   FileCheck2,
@@ -11,11 +12,10 @@ import {
   Search,
   UserPlus,
 } from "lucide-react";
-import { toast } from "sonner";
 import { useApp, type MarketFilter } from "@/components/providers/AppProvider";
-import { interpolate } from "@/lib/i18n";
 
 export function Topbar({ title }: { title: string }) {
+  const router = useRouter();
   const {
     locale,
     setLocale,
@@ -46,9 +46,9 @@ export function Topbar({ title }: { title: string }) {
     { value: "US", label: dict.topbar.marketUS },
   ];
 
-  const handleQuickCreate = (label: string) => {
+  const handleQuickCreate = (href: string) => {
     setCreateMenuOpen(false);
-    toast.info(interpolate(dict.toasts.createAction, { item: label }));
+    router.push(href);
   };
 
   return (
@@ -168,7 +168,7 @@ export function Topbar({ title }: { title: string }) {
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={() => handleQuickCreate(dict.topbar.createInvoice)}
+                  onClick={() => handleQuickCreate("/invoices/new")}
                   className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-text-primary transition hover:bg-surface-hover"
                 >
                   <FileCheck2 className="h-4 w-4 text-avelonn-violet" />
@@ -177,7 +177,7 @@ export function Topbar({ title }: { title: string }) {
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={() => handleQuickCreate(dict.topbar.createQuote)}
+                  onClick={() => handleQuickCreate("/quotes/new")}
                   className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-text-primary transition hover:bg-surface-hover"
                 >
                   <FileText className="h-4 w-4 text-avelonn-violet" />
@@ -186,7 +186,7 @@ export function Topbar({ title }: { title: string }) {
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={() => handleQuickCreate(dict.topbar.createExpense)}
+                  onClick={() => handleQuickCreate("/expenses?new=1")}
                   className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-text-primary transition hover:bg-surface-hover"
                 >
                   <Receipt className="h-4 w-4 text-avelonn-amber" />
@@ -195,7 +195,7 @@ export function Topbar({ title }: { title: string }) {
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={() => handleQuickCreate(dict.topbar.createClient)}
+                  onClick={() => handleQuickCreate("/clients?new=1")}
                   className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-text-primary transition hover:bg-surface-hover"
                 >
                   <UserPlus className="h-4 w-4 text-status-paid" />

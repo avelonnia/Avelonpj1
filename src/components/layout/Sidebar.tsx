@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/components/providers/AppProvider";
-import { DEMO_OPPORTUNITIES } from "@/lib/mocks/demo-data";
+import { useDemoStore } from "@/components/providers/DemoStoreProvider";
 
 interface NavItem {
   href: string;
@@ -42,9 +42,10 @@ interface NavItem {
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const { dict, market } = useApp();
+  const { opportunities } = useDemoStore();
 
-  const opportunitiesCount = DEMO_OPPORTUNITIES.filter(
-    (o) => market === "ALL" || o.marketScope === market
+  const opportunitiesCount = opportunities.filter(
+    (o) => (market === "ALL" || o.marketScope === market) && o.status === "OPEN"
   ).length;
 
   const sections: Array<{ title: string; items: NavItem[] }> = [

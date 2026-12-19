@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, IBM_Plex_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { AppProvider } from "@/components/providers/AppProvider";
+import { DemoStoreProvider } from "@/components/providers/DemoStoreProvider";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -36,15 +37,17 @@ export default function RootLayout({
     >
       <body className="min-h-full bg-surface-frame text-text-primary font-sans">
         <AppProvider>
-          {children}
-          <Toaster
-            position="top-right"
-            richColors
-            closeButton
-            toastOptions={{
-              className: "font-sans text-sm",
-            }}
-          />
+          <DemoStoreProvider>
+            {children}
+            <Toaster
+              position="top-right"
+              richColors
+              closeButton
+              toastOptions={{
+                className: "font-sans text-sm",
+              }}
+            />
+          </DemoStoreProvider>
         </AppProvider>
       </body>
     </html>

@@ -1,12 +1,15 @@
-import { Phase2ModulePage } from "@/components/layout/Phase2ModulePage";
+"use client";
+
+import React from "react";
+import { DashboardShell } from "@/components/layout/DashboardShell";
+import { DocumentsListView } from "@/components/documents/DocumentsListView";
+import { useApp } from "@/components/providers/AppProvider";
 
 export default function QuotesPage() {
+  const { dict } = useApp();
   return (
-    <Phase2ModulePage
-      titleFr="Devis (Avelonn Invoice)"
-      titleEn="Quotes (Avelonn Invoice)"
-      descriptionFr="Liste filtrable des devis, éditeur écran partagé 55/45 et conversion en facture ou acompte."
-      descriptionEn="Filterable quotes list, 55/45 split-screen editor, and one-click invoice or deposit conversion."
-    />
+    <DashboardShell title={dict.nav.quotes}>
+      <DocumentsListView mode="QUOTES" />
+    </DashboardShell>
   );
 }

@@ -1,12 +1,15 @@
-import { Phase2ModulePage } from "@/components/layout/Phase2ModulePage";
+"use client";
+
+import React from "react";
+import { DashboardShell } from "@/components/layout/DashboardShell";
+import { DocumentsListView } from "@/components/documents/DocumentsListView";
+import { useApp } from "@/components/providers/AppProvider";
 
 export default function InvoicesPage() {
+  const { dict } = useApp();
   return (
-    <Phase2ModulePage
-      titleFr="Factures & Avoirs (Avelonn Invoice)"
-      titleEn="Invoices & Credit Notes"
-      descriptionFr="Éditeur conforme FR/UE/US, contrôleur de mentions légales en direct et suivi des paiements."
-      descriptionEn="FR/EU/US compliant invoice editor, live legal compliance checker, and payment tracking."
-    />
+    <DashboardShell title={dict.nav.invoices}>
+      <DocumentsListView mode="INVOICES" />
+    </DashboardShell>
   );
 }

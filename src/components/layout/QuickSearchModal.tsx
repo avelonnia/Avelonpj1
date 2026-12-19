@@ -1,15 +1,17 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { FileText, Search, Users, X } from "lucide-react";
-import { toast } from "sonner";
 import { useApp } from "@/components/providers/AppProvider";
+import { useDemoStore } from "@/components/providers/DemoStoreProvider";
 import { formatMoney } from "@/lib/billing/money";
 import { interpolate } from "@/lib/i18n";
-import { DEMO_CLIENTS, DEMO_DOCUMENTS } from "@/lib/mocks/demo-data";
 
 export function QuickSearchModal() {
+  const router = useRouter();
   const { isSearchOpen, setIsSearchOpen, dict, locale } = useApp();
+  const { clients, documents } = useDemoStore();
   const [query, setQuery] = useState("");
 
   useEffect(() => {
@@ -28,9 +30,9 @@ export function QuickSearchModal() {
   if (!isSearchOpen) return null;
 
   const q = query.trim().toLowerCase();
-  const clientById = new Map(DEMO_CLIENTS.map((c) => [c.id, c]));
+  const clientById = new Map(clients.map((c) => [c.id, c]));
 
-  const matchingClients = DEMO_CLIENTS.filter(
+  const matchingClients = clients.filter(
     (c) =>
       !q ||
       c.displayName.toLowerCase().includes(q) ||
@@ -40,7 +42,7 @@ export function QuickSearchModal() {
       (c.taxId && c.taxId.toLowerCase().includes(q))
   );
 
-  const matchingDocs = DEMO_DOCUMENTS.filter((d) => {
+  const matchingDocs = documents.filter((d) => {
     const client = clientById.get(d.clientId);
     if (!q) return true;
     return (
@@ -93,15 +95,17 @@ export function QuickSearchModal() {
                   <ul className="mt-1.5 space-y-1">
                     {matchingDocs.slice(0, 5).map((doc) => {
                       const client = clientById.get(doc.clientId);
+                      const href =
+                        doc.docType === "QUOTE"
+                          ? `/quotes/${doc.id}`
+                          : `/invoices/${doc.id}`;
                       return (
                         <li key={doc.id}>
                           <button
                             type="button"
                             onClick={() => {
                               setIsSearchOpen(false);
-                              toast.info(
-                                `${doc.docNumber ?? dict.pilot.draftLabel} · ${client?.displayName ?? ""}`
-                              );
+                              router.push(href);
                             }}
                             className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition hover:bg-surface-hover"
                           >
@@ -139,9 +143,7 @@ export function QuickSearchModal() {
                           type="button"
                           onClick={() => {
                             setIsSearchOpen(false);
-                            toast.info(
-                              `${client.displayName} (${client.countryCode})`
-                            );
+                            router.push(`/clients/${client.id}`);
                           }}
                           className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition hover:bg-surface-hover"
                         >

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { Eye } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/components/providers/AppProvider";
+import { useDemoStore } from "@/components/providers/DemoStoreProvider";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { KpiCards, type DocQuickFilter } from "@/components/pilot/KpiCards";
 import { CashFlowChart } from "@/components/pilot/CashFlowChart";
@@ -14,42 +15,41 @@ import { DashboardSkeleton } from "@/components/ui/Skeleton";
 import {
   computeDemoPilotAggregates,
   DEMO_CASHFLOW_BY_MARKET,
-  DEMO_CLIENTS,
-  DEMO_DOCUMENTS,
-  DEMO_OPPORTUNITIES,
 } from "@/lib/mocks/demo-data";
 
 export default function DashboardPage() {
   const { dict, market, setMarket } = useApp();
+  const { documents, clients, expenses, opportunities } = useDemoStore();
   const [quickFilter, setQuickFilter] = useState<DocQuickFilter>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [showSkeletonPreview, setShowSkeletonPreview] = useState(false);
 
   const aggregates = useMemo(
-    () => computeDemoPilotAggregates(market),
-    [market]
+    () =>
+      computeDemoPilotAggregates(market, documents, expenses, opportunities),
+    [market, documents, expenses, opportunities]
   );
 
   const cashFlowData = DEMO_CASHFLOW_BY_MARKET[market];
 
   const marketOpportunities = useMemo(
     () =>
-      DEMO_OPPORTUNITIES.filter(
-        (o) => market === "ALL" || o.marketScope === market
+      opportunities.filter(
+        (o) =>
+          (market === "ALL" || o.marketScope === market) &&
+          o.status === "OPEN"
       ),
-    [market]
+    [market, opportunities]
   );
 
   const marketDocuments = useMemo(
     () =>
-      DEMO_DOCUMENTS.filter(
-        (d) => market === "ALL" || d.marketScope === market
-      ),
-    [market]
+      documents.filter((d) => market === "ALL" || d.marketScope === market),
+    [market, documents]
   );
 
   const filteredDocuments = useMemo(() => {
-    const clientById = new Map(DEMO_CLIENTS.map((c) => [c.id, c]));
+    const clientById = new Map(clients.map((c) => [c.id, c]));
     const q = searchQuery.trim().toLowerCase();
 
     return marketDocuments.filter((doc) => {
@@ -80,7 +80,7 @@ export default function DashboardPage() {
       }
       return true;
     });
-  }, [marketDocuments, quickFilter, searchQuery]);
+  }, [marketDocuments, clients, quickFilter, searchQuery]);
 
   const handleResetAll = () => {
     setQuickFilter("ALL");
@@ -105,7 +105,6 @@ export default function DashboardPage() {
   return (
     <DashboardShell title={dict.pilot.title}>
       <div className="space-y-6">
-        {/* Subheader bar */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-text-secondary">{dict.pilot.subtitle}</p>
           <button
@@ -122,14 +121,12 @@ export default function DashboardPage() {
           <DashboardSkeleton />
         ) : (
           <>
-            {/* 4 Clickable KPI Cards */}
             <KpiCards
               aggregates={aggregates}
               onSelectFilter={handleSelectKpiFilter}
               onFocusActions={handleFocusActions}
             />
 
-            {/* 65 / 35 Cash Flow & Allocation + Dark Net Result Card */}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
               <div className="lg:col-span-8">
                 <CashFlowChart data={cashFlowData} />
@@ -139,13 +136,11 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Today's Priority Actions (max 5) */}
             <PriorityActions opportunities={marketOpportunities} />
 
-            {/* Recent Documents with Triple Badge */}
             <RecentDocumentsTable
               documents={filteredDocuments}
-              clients={DEMO_CLIENTS}
+              clients={clients}
               activeFilter={quickFilter}
               onFilterChange={setQuickFilter}
               searchQuery={searchQuery}

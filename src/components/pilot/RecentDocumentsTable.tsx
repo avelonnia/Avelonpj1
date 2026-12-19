@@ -1,9 +1,11 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { RotateCcw, Search, Send } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/components/providers/AppProvider";
+import { useDemoStore } from "@/components/providers/DemoStoreProvider";
 import { formatIsoDate } from "@/lib/billing/dates";
 import { formatMoney } from "@/lib/billing/money";
 import { interpolate } from "@/lib/i18n";
@@ -34,6 +36,7 @@ export function RecentDocumentsTable({
   totalBeforeFilter,
 }: RecentDocumentsTableProps) {
   const { dict, locale } = useApp();
+  const { sendManualReminder } = useDemoStore();
   const clientMap = new Map(clients.map((c) => [c.id, c]));
 
   const filterChips: Array<{ value: DocQuickFilter; label: string }> = [
@@ -52,7 +55,6 @@ export function RecentDocumentsTable({
       id="recent-documents"
       className="rounded-2xl border border-border-subtle bg-surface-card p-6 shadow-[var(--shadow-card)]"
     >
-      {/* Header & Counter */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base font-bold text-text-primary">
@@ -83,7 +85,6 @@ export function RecentDocumentsTable({
         </div>
       </div>
 
-      {/* Filter Chips & Search */}
       <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-1.5">
           {filterChips.map((chip) => {
@@ -117,7 +118,6 @@ export function RecentDocumentsTable({
         </div>
       </div>
 
-      {/* Empty State */}
       {documents.length === 0 ? (
         <div className="mt-5">
           <EmptyState
@@ -129,7 +129,6 @@ export function RecentDocumentsTable({
         </div>
       ) : (
         <>
-          {/* Desktop Table (>= 768px) */}
           <div className="mt-5 hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
@@ -151,6 +150,10 @@ export function RecentDocumentsTable({
                     doc.status === "OVERDUE" ||
                     doc.status === "PARTIALLY_PAID" ||
                     doc.status === "VIEWED";
+                  const docHref =
+                    doc.docType === "QUOTE"
+                      ? `/quotes/${doc.id}`
+                      : `/invoices/${doc.id}`;
 
                   return (
                     <tr
@@ -158,18 +161,24 @@ export function RecentDocumentsTable({
                       className="transition hover:bg-surface-hover/80"
                     >
                       <td className="py-3.5 pr-4 align-middle">
-                        <span className="block font-mono text-xs font-semibold text-text-primary">
+                        <Link
+                          href={docHref}
+                          className="block font-mono text-xs font-semibold text-avelonn-violet-deep hover:underline"
+                        >
                           {doc.docNumber ?? dict.pilot.draftLabel}
-                        </span>
+                        </Link>
                         <span className="mt-0.5 block text-xs text-text-secondary">
                           {doc.marketScope} · {doc.currency}
                         </span>
                       </td>
 
                       <td className="py-3.5 pr-4 align-middle">
-                        <span className="block font-semibold text-text-primary">
+                        <Link
+                          href={`/clients/${doc.clientId}`}
+                          className="block font-semibold text-text-primary hover:text-avelonn-violet-deep"
+                        >
                           {client?.displayName}
-                        </span>
+                        </Link>
                         <span className="block text-xs text-text-secondary">
                           {client?.emailPrimary}
                         </span>
@@ -203,27 +212,37 @@ export function RecentDocumentsTable({
                       </td>
 
                       <td className="py-3.5 text-right align-middle">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            toast.success(
-                              interpolate(dict.toasts.reminderQueued, {
-                                target:
-                                  doc.docNumber ??
-                                  client?.displayName ??
-                                  doc.id,
-                              })
-                            )
-                          }
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card px-3 py-1.5 text-xs font-semibold text-text-primary transition hover:border-avelonn-violet hover:bg-avelonn-violet-soft/60 hover:text-avelonn-violet-deep"
-                        >
-                          {canRemind && <Send className="h-3.5 w-3.5" />}
-                          <span>
-                            {canRemind
-                              ? dict.pilot.actionRemind
-                              : dict.pilot.actionView}
-                          </span>
-                        </button>
+                        {canRemind ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const log = sendManualReminder(doc.id);
+                              if (log?.status === "SKIPPED") {
+                                toast.warning(log.skipReason ?? "Relance ignorée");
+                              } else {
+                                toast.success(
+                                  interpolate(dict.toasts.reminderQueued, {
+                                    target:
+                                      doc.docNumber ??
+                                      client?.displayName ??
+                                      doc.id,
+                                  })
+                                );
+                              }
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card px-3 py-1.5 text-xs font-semibold text-text-primary transition hover:border-avelonn-violet hover:bg-avelonn-violet-soft/60 hover:text-avelonn-violet-deep"
+                          >
+                            <Send className="h-3.5 w-3.5" />
+                            <span>{dict.pilot.actionRemind}</span>
+                          </button>
+                        ) : (
+                          <Link
+                            href={docHref}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card px-3 py-1.5 text-xs font-semibold text-text-primary transition hover:border-avelonn-violet hover:bg-avelonn-violet-soft/60 hover:text-avelonn-violet-deep"
+                          >
+                            <span>{dict.pilot.actionView}</span>
+                          </Link>
+                        )}
                       </td>
                     </tr>
                   );
@@ -232,16 +251,15 @@ export function RecentDocumentsTable({
             </table>
           </div>
 
-          {/* Mobile Stacked Cards (< 768px) */}
           <div className="mt-4 space-y-3 md:hidden">
             {documents.map((doc) => {
               const client = clientMap.get(doc.clientId);
               const displayDate =
                 doc.dueDate ?? doc.quoteValidUntil ?? doc.issueDate;
-              const canRemind =
-                doc.status === "OVERDUE" ||
-                doc.status === "PARTIALLY_PAID" ||
-                doc.status === "VIEWED";
+              const docHref =
+                doc.docType === "QUOTE"
+                  ? `/quotes/${doc.id}`
+                  : `/invoices/${doc.id}`;
 
               return (
                 <article
@@ -250,12 +268,18 @@ export function RecentDocumentsTable({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-mono text-xs font-semibold text-text-primary">
+                      <Link
+                        href={docHref}
+                        className="font-mono text-xs font-semibold text-avelonn-violet-deep hover:underline"
+                      >
                         {doc.docNumber ?? dict.pilot.draftLabel}
-                      </p>
-                      <p className="mt-0.5 text-sm font-semibold text-text-primary">
+                      </Link>
+                      <Link
+                        href={`/clients/${doc.clientId}`}
+                        className="mt-0.5 block text-sm font-semibold text-text-primary"
+                      >
                         {client?.displayName}
-                      </p>
+                      </Link>
                     </div>
                     <div className="text-right">
                       <p className="font-mono text-sm font-bold text-text-primary tabular-nums">
@@ -284,25 +308,12 @@ export function RecentDocumentsTable({
                     <span className="font-mono text-xs text-text-secondary tabular-nums">
                       {formatIsoDate(displayDate, locale)}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        toast.success(
-                          interpolate(dict.toasts.reminderQueued, {
-                            target:
-                              doc.docNumber ?? client?.displayName ?? doc.id,
-                          })
-                        )
-                      }
+                    <Link
+                      href={docHref}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-avelonn-ink px-3 py-1.5 text-xs font-semibold text-white"
                     >
-                      {canRemind && <Send className="h-3.5 w-3.5" />}
-                      <span>
-                        {canRemind
-                          ? dict.pilot.actionRemind
-                          : dict.pilot.actionView}
-                      </span>
-                    </button>
+                      <span>{dict.pilot.actionView}</span>
+                    </Link>
                   </div>
                 </article>
               );
